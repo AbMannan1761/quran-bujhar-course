@@ -138,6 +138,40 @@
             <span id="tipText"></span>
           </div>
 
+          <!-- Live Pitch Scale & Bhanga Visualizer Panel -->
+          <div class="pitch-panel" aria-label="লাইভ সুরের স্কেল প্রিভিউ">
+            <div class="pitch-header">
+              <div>
+                <span class="pitch-title">📊 লাইভ সুরের স্কেল ও ভাঙ্গা</span>
+                <span id="pitchStatusText" class="pitch-sub">ভিডিও চালু করলে ওস্তাদের সুরের ওঠানামা ও ভাঙ্গা লাইভ দেখাবে</span>
+              </div>
+              <div class="pitch-controls">
+                <button id="freezeGraphBtn" class="mini-btn" type="button" title="সুরের গ্রাফ স্থির করে দেখুন">⏸ স্থির করুন</button>
+                <button id="micCompareBtn" class="mini-btn" type="button" title="নিজের গলার সুর ওস্তাদের সাথে মিলিয়ে দেখুন">🎤 নিজের গলা মিলান</button>
+              </div>
+            </div>
+
+            <div class="pitch-stage">
+              <div class="pitch-canvas-wrap">
+                <canvas id="pitchCanvas" aria-label="লাইভ সুরের ঢেউ"></canvas>
+              </div>
+              <div class="scale-meter" title="সুরের উচ্চতা (নিচ থেকে উপরে)">
+                <span class="meter-label">উঁচু</span>
+                <div class="meter-track">
+                  <div id="scaleMeterFill" class="meter-fill"></div>
+                  <div id="scaleMeterDot" class="meter-dot"></div>
+                </div>
+                <span class="meter-label">নিচু</span>
+              </div>
+            </div>
+
+            <div class="pitch-readout">
+              <span id="pitchZone" class="pitch-zone-badge">সুরের স্তর</span>
+              <span id="pitchNote" class="pitch-note-badge">অপেক্ষমান</span>
+              <span id="bhangaBadge" class="bhanga-badge">〰️ স্থির সুর</span>
+            </div>
+          </div>
+
           <div class="studio-actions">
             <button id="markPracticedBtn" class="btn btn-emerald full-width">
               ✓ অনুশীলন সম্পন্ন হিসেবে চিহ্নিত করুন
@@ -225,5 +259,6 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="pitch-visualizer.js"></script>
 </body>
 </html>
