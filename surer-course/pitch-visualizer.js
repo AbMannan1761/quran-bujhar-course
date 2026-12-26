@@ -111,6 +111,7 @@
 
     let bestLag = -1;
     let bestCorr = 0;
+    const corrs = new Float32Array(maxLag + 1);
 
     for (let lag = minLag; lag <= maxLag; lag++) {
       let num = 0;
@@ -126,6 +127,7 @@
       const denom = Math.sqrt(denA * denB);
       if (denom > 0) {
         const corr = num / denom;
+        corrs[lag] = corr;
         if (corr > bestCorr) {
           bestCorr = corr;
           bestLag = lag;
@@ -133,11 +135,21 @@
       }
     }
 
-    if (bestCorr < 0.72 || bestLag <= 0) return null;
+    if (bestCorr < 0.65 || bestLag <= 0) return null;
 
-    const freq = sampleRate / bestLag;
+    // Pick the FIRST strong local peak (>= 90% of global max) to prevent octave-halving spikes
+    const peakThreshold = Math.max(0.65, bestCorr * 0.9);
+    let chosenLag = bestLag;
+    for (let lag = minLag + 1; lag < maxLag; lag++) {
+      if (corrs[lag] >= peakThreshold && corrs[lag] >= corrs[lag - 1] && corrs[lag] >= corrs[lag + 1]) {
+        chosenLag = lag;
+        break;
+      }
+    }
+
+    const freq = sampleRate / chosenLag;
     if (freq < 85 || freq > 580) return null;
-    return { freq, clarity: bestCorr, rms };
+    return { freq, clarity: corrs[chosenLag], rms };
   }
 
   function freqToMidi(freq) {
@@ -161,11 +173,22 @@
     return { text: "নিচু (কারার)", cls: "zone-low" };
   }
 
-  function smoothValue(prev, next) {
-    if (prev !== null && prev !== undefined && Math.abs(next - prev) < 0.25) {
-      return prev * 0.38 + next * 0.62;
+  function lastValidVal(arr) {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (arr[i] !== null && arr[i] !== undefined) return arr[i];
     }
-    return next;
+    return null;
+  }
+
+  function smoothValue(arr, next) {
+    const prev = lastValidVal(arr);
+    if (prev === null) return next;
+    const diff = next - prev;
+    // Reject sudden single-frame octave-halving/doubling spikes (> ~8 semitones)
+    if (Math.abs(diff) > 0.28) {
+      return prev + Math.sign(diff) * 0.08;
+    }
+    return prev * 0.42 + next * 0.58;
   }
 
   function detectBhanga(midi) {
@@ -245,37 +268,56 @@
 
     const slots = Math.max(totalSlots, arr.length);
     const stepX = (w - 16) / Math.max(1, slots - 1);
+    const MAX_BRIDGE_GAP = 8; // bridge consonant gaps up to ~400ms for smooth continuation
 
-    let drawing = false;
-    let lastX = null;
-    let lastY = null;
+    // Build continuous segments, bridging short gaps seamlessly
+    const segments = [];
+    let currentSeg = [];
+    let gapCount = 0;
 
     for (let i = 0; i < arr.length; i++) {
       const val = arr[i];
       if (val === null || val === undefined) {
-        if (drawing) {
-          ctx.stroke();
-          drawing = false;
+        gapCount++;
+        if (gapCount > MAX_BRIDGE_GAP && currentSeg.length > 0) {
+          segments.push(currentSeg);
+          currentSeg = [];
         }
         continue;
       }
+      gapCount = 0;
       const x = 8 + i * stepX;
       const y = h - val * (h - 18) - 9;
-      lastX = x;
-      lastY = y;
-      if (!drawing) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        drawing = true;
-      } else {
-        ctx.lineTo(x, y);
-      }
+      currentSeg.push({ x, y });
     }
-    if (drawing) ctx.stroke();
+    if (currentSeg.length > 0) segments.push(currentSeg);
 
-    if (showHead && lastX !== null && lastY !== null) {
+    let lastPt = null;
+
+    segments.forEach((pts) => {
+      if (pts.length === 0) return;
+      lastPt = pts[pts.length - 1];
       ctx.beginPath();
-      ctx.arc(lastX, lastY, 4.5, 0, Math.PI * 2);
+      if (pts.length === 1) {
+        ctx.arc(pts[0].x, pts[0].y, width * 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = strokeColor;
+        ctx.fill();
+        return;
+      }
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+        const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      const tail = pts[pts.length - 1];
+      ctx.lineTo(tail.x, tail.y);
+      ctx.stroke();
+    });
+
+    if (showHead && lastPt) {
+      ctx.beginPath();
+      ctx.arc(lastPt.x, lastPt.y, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = strokeColor;
       ctx.fill();
     }
@@ -378,8 +420,7 @@
           phraseState = "active";
           videoSilenceMs = 0;
 
-          const prev = phrasePoints[phrasePoints.length - 1];
-          const val = smoothValue(prev, rawNorm);
+          const val = smoothValue(phrasePoints, rawNorm);
           phrasePoints.push(val);
           // Cap very long continuous phrases cleanly
           if (phrasePoints.length > MAX_POINTS) {
@@ -390,8 +431,7 @@
         } else {
           // Slow Scroll mode: advance smoothly while voice is active
           videoSilenceMs = 0;
-          const prev = scrollVideo[scrollVideo.length - 1];
-          const val = smoothValue(prev, rawNorm);
+          const val = smoothValue(scrollVideo, rawNorm);
           scrollVideo.push(val);
           if (scrollVideo.length > MAX_POINTS) scrollVideo.shift();
           activeNorm = val;
@@ -439,8 +479,7 @@
           }
           micPhraseState = "active";
           micSilenceMs = 0;
-          const prevM = micPhrasePoints[micPhrasePoints.length - 1];
-          const mVal = smoothValue(prevM, mRaw);
+          const mVal = smoothValue(micPhrasePoints, mRaw);
           micPhrasePoints.push(mVal);
           if (micPhrasePoints.length > MAX_POINTS) micPhrasePoints.shift();
 
@@ -450,8 +489,7 @@
           }
         } else {
           micSilenceMs = 0;
-          const prevM = scrollMic[scrollMic.length - 1];
-          const mVal = smoothValue(prevM, mRaw);
+          const mVal = smoothValue(scrollMic, mRaw);
           scrollMic.push(mVal);
           if (scrollMic.length > MAX_POINTS) scrollMic.shift();
           if (activeNorm === null) {
