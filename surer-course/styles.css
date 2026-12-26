@@ -536,6 +536,11 @@ body {
   display: block;
   font-size: 0.76rem;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+  min-height: 1.4em;
 }
 
 .pitch-controls {
@@ -637,7 +642,7 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 999px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .meter-fill {
@@ -654,14 +659,14 @@ body {
 .meter-dot {
   position: absolute;
   left: 50%;
-  bottom: -7px;
+  bottom: 0;
   transform: translateX(-50%);
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--gold);
   border: 2px solid #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   opacity: 0.35;
   transition: bottom 0.08s linear, opacity 0.15s;
 }
@@ -671,22 +676,31 @@ body {
 }
 
 .pitch-readout {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  flex-wrap: wrap;
   margin-top: 10px;
 }
 
 .pitch-zone-badge,
 .pitch-note-badge,
 .bhanga-badge {
-  font-size: 0.76rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 30px;
+  font-size: 0.74rem;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
 .pitch-zone-badge.zone-high {

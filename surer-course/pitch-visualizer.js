@@ -156,9 +156,9 @@
   }
 
   function getZoneLabel(norm) {
-    if (norm >= 0.66) return { text: "উঁচু সুর (জওয়াব)", cls: "zone-high" };
-    if (norm >= 0.34) return { text: "মাঝারি সুর (মুতাওয়াসসিত)", cls: "zone-mid" };
-    return { text: "নিচু সুর (কারার)", cls: "zone-low" };
+    if (norm >= 0.66) return { text: "উঁচু (জওয়াব)", cls: "zone-high" };
+    if (norm >= 0.34) return { text: "মাঝারি সুর", cls: "zone-mid" };
+    return { text: "নিচু (কারার)", cls: "zone-low" };
   }
 
   function smoothValue(prev, next) {
@@ -483,7 +483,7 @@
     if (activeNorm !== null && activeMidi !== null) {
       const pct = Math.round(activeNorm * 100);
       meterFill.style.height = `${pct}%`;
-      meterDot.style.bottom = `calc(${pct}% - 7px)`;
+      meterDot.style.bottom = `clamp(0px, calc(${pct}% - 6px), calc(100% - 12px))`;
       meterDot.classList.add("active");
 
       noteBadge.textContent = midiToLabel(activeMidi);
@@ -493,7 +493,7 @@
 
       const isBhanga = detectBhanga(activeMidi);
       bhangaBadge.classList.toggle("active", isBhanga);
-      bhangaBadge.textContent = isBhanga ? "〰️ সুরের ভাঙ্গা / ঢেউ চলছে" : "〰️ স্থির সুর";
+      bhangaBadge.textContent = isBhanga ? "〰️ ভাঙ্গা চলছে" : "〰️ স্থির সুর";
 
       if (micActive) {
         statusText.textContent = "সবুজ: ওস্তাদের সুর • সোনালী: আপনার কণ্ঠ";
