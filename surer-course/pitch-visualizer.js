@@ -1,7 +1,9 @@
 // ============================================================
 // লাইভ সুরের স্কেল ও ভাঁজ (ভাঙ্গা) ট্র্যাকার — Web Audio API
-// ওস্তাদের তিলাওয়াত (বা শিক্ষার্থীর মাইক) থেকে রিয়েল-টাইম পিচ ও
-// সুরের ওঠানামা / ভাঙ্গা (vibrato/ornament) ক্যানভাসে আঁকে।
+// দুটি মোড সমর্থন করে:
+// ১. বাক্য মোড (ডিফল্ট): বাম থেকে ডানে আঁকবে, কথা থামলে স্থির থাকবে,
+//    নতুন বাক্য শুরু হলে আগেরটা হালকা ছায়া হয়ে নতুন বাক্য আঁকবে।
+// ২. ধীর স্ক্রল (Auto-Hold): ৮-৯ সেকেন্ডের ধীর স্ক্রল, কথা থামলে স্থির।
 // ============================================================
 
 (function () {
@@ -15,6 +17,7 @@
   const micBtn = document.getElementById("micCompareBtn");
   const freezeBtn = document.getElementById("freezeGraphBtn");
   const statusText = document.getElementById("pitchStatusText");
+  const modeBtns = document.querySelectorAll(".pitch-mode-btn");
 
   if (!video || !canvas) return;
 
@@ -29,17 +32,37 @@
   let micAnalyser = null;
   let micActive = false;
 
-  // Visualization state
-  const MAX_POINTS = 150;
-  const videoHistory = new Array(MAX_POINTS).fill(null); // normalized 0..1
-  const micHistory = new Array(MAX_POINTS).fill(null);
-  const recentMidi = []; // for vibrato / bhanga detection
+  // Timing & Sampling (20 samples/sec = 50ms per point -> 180 points = 9 seconds)
+  const SAMPLE_INTERVAL_MS = 50;
+  const MAX_POINTS = 180;
+  const PHRASE_SILENCE_MS = 750; // >0.75s silence ends current phrase & holds it fixed
+  const SCROLL_HOLD_MS = 300;    // >0.30s silence pauses scrolling in slow-scroll mode
+
+  let mode = "phrase"; // "phrase" (default) | "scroll"
   let isFrozen = false;
+  let lastSampleTime = 0;
   let rafId = null;
 
-  // Vocal range for Azan & Qira'at (approx G2 ~ 98 Hz to G4 ~ 392 Hz, expandable to C5 ~ 523 Hz)
-  const MIN_MIDI = 43; // G2 (98 Hz)
-  const MAX_MIDI = 72; // C5 (523 Hz)
+  // Phrase Mode State (Left -> Right, Hold on Silence)
+  let phrasePoints = [];      // current Ustad phrase
+  let ghostPhrase = [];       // previous Ustad phrase (translucent reference)
+  let phraseState = "idle";   // "idle" | "active" | "held"
+  let videoSilenceMs = 0;
+
+  let micPhrasePoints = [];   // student mic phrase overlay (Left -> Right)
+  let micPhraseState = "idle";
+  let micSilenceMs = 0;
+
+  // Slow Scroll Mode State (Auto-Hold on Silence)
+  let scrollVideo = new Array(MAX_POINTS).fill(null);
+  let scrollMic = new Array(MAX_POINTS).fill(null);
+
+  // Vibrato / Bhanga detection window
+  const recentMidi = [];
+
+  // Vocal range for Azan & Qira'at (G2 ~ 98 Hz to C5 ~ 523 Hz)
+  const MIN_MIDI = 43;
+  const MAX_MIDI = 72;
 
   const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   const SARGAM_BN = ["সা", "কোমল রে", "রে", "কোমল গা", "গা", "মা", "তীব্র মা", "পা", "কোমল ধা", "ধা", "কোমল নি", "নি"];
@@ -65,7 +88,6 @@
       videoSource.connect(videoAnalyser);
       videoAnalyser.connect(audioCtx.destination);
     } catch (err) {
-      // Fallback if already connected
       console.warn("Audio source setup notice:", err);
     }
   }
@@ -77,13 +99,12 @@
     const buf = new Float32Array(bufferLength);
     analyser.getFloatTimeDomainData(buf);
 
-    // RMS silence gate
     let rms = 0;
     for (let i = 0; i < bufferLength; i++) {
       rms += buf[i] * buf[i];
     }
     rms = Math.sqrt(rms / bufferLength);
-    if (rms < 0.015) return null; // silence / background noise
+    if (rms < 0.015) return null;
 
     const minLag = Math.floor(sampleRate / 580);
     const maxLag = Math.min(Math.floor(sampleRate / 85), Math.floor(bufferLength / 2));
@@ -91,7 +112,6 @@
     let bestLag = -1;
     let bestCorr = 0;
 
-    // Normalized autocorrelation
     for (let lag = minLag; lag <= maxLag; lag++) {
       let num = 0;
       let denA = 0;
@@ -125,7 +145,7 @@
   }
 
   function midiToNorm(midi) {
-    return Math.max(0.03, Math.min(0.97, (midi - MIN_MIDI) / (MAX_MIDI - MIN_MIDI)));
+    return Math.max(0.04, Math.min(0.96, (midi - MIN_MIDI) / (MAX_MIDI - MIN_MIDI)));
   }
 
   function midiToLabel(midi) {
@@ -141,15 +161,21 @@
     return { text: "নিচু সুর (কারার)", cls: "zone-low" };
   }
 
-  // Detect vibrato / "ভাঙ্গা" (rapid pitch modulation or directional changes)
+  function smoothValue(prev, next) {
+    if (prev !== null && prev !== undefined && Math.abs(next - prev) < 0.25) {
+      return prev * 0.38 + next * 0.62;
+    }
+    return next;
+  }
+
   function detectBhanga(midi) {
     if (midi === null) {
       if (recentMidi.length > 0) recentMidi.shift();
       return false;
     }
     recentMidi.push(midi);
-    if (recentMidi.length > 18) recentMidi.shift();
-    if (recentMidi.length < 8) return false;
+    if (recentMidi.length > 14) recentMidi.shift();
+    if (recentMidi.length < 6) return false;
 
     let directionChanges = 0;
     let prevDiff = 0;
@@ -173,11 +199,32 @@
     return directionChanges >= 2 && span >= 0.45 && span <= 6.5;
   }
 
+  function resetAllData() {
+    phrasePoints = [];
+    ghostPhrase = [];
+    phraseState = "idle";
+    videoSilenceMs = 0;
+    micPhrasePoints = [];
+    micPhraseState = "idle";
+    micSilenceMs = 0;
+    scrollVideo = new Array(MAX_POINTS).fill(null);
+    scrollMic = new Array(MAX_POINTS).fill(null);
+    recentMidi.length = 0;
+    meterFill.style.height = "0%";
+    meterDot.classList.remove("active");
+    noteBadge.textContent = "অপেক্ষমান";
+    zoneBadge.textContent = "সুরের স্তর";
+    zoneBadge.className = "pitch-zone-badge";
+    bhangaBadge.classList.remove("active");
+    bhangaBadge.textContent = "〰️ স্থির সুর";
+    drawGraph();
+  }
+
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(260, Math.floor(rect.width));
-    const h = Math.max(150, Math.floor(rect.height));
+    const h = Math.max(155, Math.floor(rect.height));
     if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -186,16 +233,63 @@
     return { w, h };
   }
 
+  function drawCurve(arr, w, h, totalSlots, strokeColor, glowColor, width, showHead) {
+    if (!arr || arr.length === 0) return;
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = glowColor === "transparent" ? 0 : 6;
+
+    const slots = Math.max(totalSlots, arr.length);
+    const stepX = (w - 16) / Math.max(1, slots - 1);
+
+    let drawing = false;
+    let lastX = null;
+    let lastY = null;
+
+    for (let i = 0; i < arr.length; i++) {
+      const val = arr[i];
+      if (val === null || val === undefined) {
+        if (drawing) {
+          ctx.stroke();
+          drawing = false;
+        }
+        continue;
+      }
+      const x = 8 + i * stepX;
+      const y = h - val * (h - 18) - 9;
+      lastX = x;
+      lastY = y;
+      if (!drawing) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        drawing = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    if (drawing) ctx.stroke();
+
+    if (showHead && lastX !== null && lastY !== null) {
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawGraph() {
     const { w, h } = resizeCanvas();
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    // Background
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = isDark ? "#0d1a16" : "#f7f3eb";
     ctx.fillRect(0, 0, w, h);
 
-    // 3 horizontal scale zones (High / Mid / Low)
     const yHigh = h * 0.33;
     const yMid = h * 0.66;
 
@@ -205,7 +299,7 @@
     ctx.fillStyle = isDark ? "rgba(31, 138, 109, 0.06)" : "rgba(13, 74, 58, 0.05)";
     ctx.fillRect(0, yHigh, w, yMid - yHigh);
 
-    // Guide lines
+    // Dashed zone guide lines
     ctx.strokeStyle = isDark ? "rgba(255,255,255,0.1)" : "rgba(13,74,58,0.14)";
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1;
@@ -217,124 +311,175 @@
     });
     ctx.setLineDash([]);
 
-    // Zone text labels inside canvas
+    // Zone labels
     ctx.font = '600 11px "Hind Siliguri", sans-serif';
     ctx.fillStyle = isDark ? "rgba(238,243,240,0.48)" : "rgba(28,36,32,0.48)";
     ctx.fillText("উঁচু সুর (জওয়াব)", 8, 15);
     ctx.fillText("মাঝারি সুর", 8, yHigh + 15);
     ctx.fillText("নিচু সুর (কারার)", 8, yMid + 15);
 
-    // Draw curve helper
-    function drawCurve(arr, strokeColor, glowColor, width) {
-      ctx.save();
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = width;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      ctx.shadowColor = glowColor;
-      ctx.shadowBlur = 6;
+    const ustadColor = isDark ? "#34d399" : "#0d6e54";
+    const ustadGlow = isDark ? "rgba(52,211,153,0.42)" : "rgba(13,110,84,0.28)";
+    const ghostColor = isDark ? "rgba(52,211,153,0.2)" : "rgba(13,110,84,0.18)";
+    const micColor = isDark ? "#fbbf24" : "#d97706";
+    const micGlow = "rgba(217,119,6,0.35)";
 
-      let drawing = false;
-      const stepX = w / (MAX_POINTS - 1);
-
-      for (let i = 0; i < arr.length; i++) {
-        const val = arr[i];
-        if (val === null) {
-          if (drawing) {
-            ctx.stroke();
-            drawing = false;
-          }
-          continue;
-        }
-        const x = i * stepX;
-        const y = h - val * (h - 14) - 7;
-        if (!drawing) {
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          drawing = true;
-        } else {
-          ctx.lineTo(x, y);
-        }
+    if (mode === "phrase") {
+      // Previous phrase ghost reference
+      if (ghostPhrase.length > 0) {
+        drawCurve(ghostPhrase, w, h, MAX_POINTS, ghostColor, "transparent", 2, false);
       }
-      if (drawing) ctx.stroke();
-
-      // Draw live glowing head dot on latest valid value
-      const lastVal = arr[arr.length - 1];
-      if (lastVal !== null) {
-        const lx = (arr.length - 1) * stepX;
-        const ly = h - lastVal * (h - 14) - 7;
-        ctx.beginPath();
-        ctx.arc(lx - 2, ly, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = strokeColor;
-        ctx.fill();
+      // Current/Held Ustad phrase (Left -> Right)
+      if (phrasePoints.length > 0) {
+        drawCurve(phrasePoints, w, h, MAX_POINTS, ustadColor, ustadGlow, 3, phraseState === "active");
       }
-      ctx.restore();
-    }
+      // Student mic phrase overlay (Left -> Right)
+      if (micActive && micPhrasePoints.length > 0) {
+        drawCurve(micPhrasePoints, w, h, MAX_POINTS, micColor, micGlow, 2.5, micPhraseState === "active");
+      }
 
-    // Ustad's pitch curve (Emerald)
-    drawCurve(
-      videoHistory,
-      isDark ? "#34d399" : "#0d6e54",
-      isDark ? "rgba(52,211,153,0.45)" : "rgba(13,110,84,0.3)",
-      2.8
-    );
-
-    // Student mic pitch curve (Gold) when active
-    if (micActive) {
-      drawCurve(
-        micHistory,
-        isDark ? "#fbbf24" : "#d97706",
-        "rgba(217,119,6,0.35)",
-        2.4
-      );
+      // Held badge inside canvas top-right
+      if (phraseState === "held" && phrasePoints.length > 0) {
+        ctx.font = '700 11px "Hind Siliguri", sans-serif';
+        const label = "📌 স্থির আছে";
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = isDark ? "rgba(19, 32, 28, 0.85)" : "rgba(255, 255, 255, 0.88)";
+        ctx.fillRect(w - tw - 18, 6, tw + 12, 20);
+        ctx.fillStyle = isDark ? "#fbbf24" : "#b45309";
+        ctx.fillText(label, w - tw - 12, 20);
+      }
+    } else {
+      // Slow Scroll Mode (Auto-Hold on Silence)
+      drawCurve(scrollVideo, w, h, MAX_POINTS, ustadColor, ustadGlow, 2.8, videoSilenceMs < SCROLL_HOLD_MS);
+      if (micActive) {
+        drawCurve(scrollMic, w, h, MAX_POINTS, micColor, micGlow, 2.4, micSilenceMs < SCROLL_HOLD_MS);
+      }
     }
   }
 
-  function updateLoop() {
-    rafId = requestAnimationFrame(updateLoop);
-
-    if (isFrozen) return;
-
+  function processSample(now) {
     const isVideoPlaying = !video.paused && !video.ended && audioCtx && videoAnalyser;
     let activeNorm = null;
     let activeMidi = null;
 
+    // 1. Ustad video pitch
     if (isVideoPlaying) {
       const pitch = detectPitch(videoAnalyser, audioCtx.sampleRate);
       if (pitch) {
         const midi = freqToMidi(pitch.freq);
-        const norm = midiToNorm(midi);
-        // Smooth jump slightly to remove octave glitches
-        const prev = videoHistory[videoHistory.length - 1];
-        const smoothed = prev !== null && Math.abs(norm - prev) < 0.28 ? prev * 0.35 + norm * 0.65 : norm;
-        videoHistory.push(smoothed);
-        activeNorm = smoothed;
-        activeMidi = midi;
+        const rawNorm = midiToNorm(midi);
+
+        if (mode === "phrase") {
+          // If previous phrase was held (after silence), archive as ghost and start new phrase from left!
+          if (phraseState === "held") {
+            ghostPhrase = phrasePoints.slice();
+            phrasePoints = [];
+          }
+          phraseState = "active";
+          videoSilenceMs = 0;
+
+          const prev = phrasePoints[phrasePoints.length - 1];
+          const val = smoothValue(prev, rawNorm);
+          phrasePoints.push(val);
+          // Cap very long continuous phrases cleanly
+          if (phrasePoints.length > MAX_POINTS) {
+            phrasePoints.shift();
+          }
+          activeNorm = val;
+          activeMidi = midi;
+        } else {
+          // Slow Scroll mode: advance smoothly while voice is active
+          videoSilenceMs = 0;
+          const prev = scrollVideo[scrollVideo.length - 1];
+          const val = smoothValue(prev, rawNorm);
+          scrollVideo.push(val);
+          if (scrollVideo.length > MAX_POINTS) scrollVideo.shift();
+          activeNorm = val;
+          activeMidi = midi;
+        }
       } else {
-        videoHistory.push(null);
+        // Silence from video
+        videoSilenceMs += SAMPLE_INTERVAL_MS;
+        if (mode === "phrase") {
+          if (phraseState === "active") {
+            if (videoSilenceMs >= PHRASE_SILENCE_MS) {
+              // Trim trailing nulls and HOLD phrase fixed on screen!
+              while (phrasePoints.length > 0 && phrasePoints[phrasePoints.length - 1] === null) {
+                phrasePoints.pop();
+              }
+              phraseState = phrasePoints.length > 0 ? "held" : "idle";
+            } else {
+              // Short micro-pause inside same phrase
+              phrasePoints.push(null);
+            }
+          }
+        } else {
+          // Slow Scroll Auto-Hold: only push tiny gap (<300ms), then STOP scrolling so curve stays fixed!
+          if (videoSilenceMs < SCROLL_HOLD_MS) {
+            scrollVideo.push(null);
+            if (scrollVideo.length > MAX_POINTS) scrollVideo.shift();
+          }
+        }
       }
-      if (videoHistory.length > MAX_POINTS) videoHistory.shift();
+    } else if (phraseState === "active" && phrasePoints.length > 0) {
+      // Video paused by user -> hold current phrase nicely
+      phraseState = "held";
     }
 
+    // 2. Optional Student Mic pitch
     if (micActive && audioCtx && micAnalyser) {
       const mp = detectPitch(micAnalyser, audioCtx.sampleRate);
       if (mp) {
         const mMidi = freqToMidi(mp.freq);
-        const mNorm = midiToNorm(mMidi);
-        const prevM = micHistory[micHistory.length - 1];
-        const smoothM = prevM !== null && Math.abs(mNorm - prevM) < 0.28 ? prevM * 0.35 + mNorm * 0.65 : mNorm;
-        micHistory.push(smoothM);
-        if (activeNorm === null) {
-          activeNorm = smoothM;
-          activeMidi = mMidi;
+        const mRaw = midiToNorm(mMidi);
+
+        if (mode === "phrase") {
+          if (micPhraseState === "held") {
+            micPhrasePoints = [];
+          }
+          micPhraseState = "active";
+          micSilenceMs = 0;
+          const prevM = micPhrasePoints[micPhrasePoints.length - 1];
+          const mVal = smoothValue(prevM, mRaw);
+          micPhrasePoints.push(mVal);
+          if (micPhrasePoints.length > MAX_POINTS) micPhrasePoints.shift();
+
+          if (activeNorm === null) {
+            activeNorm = mVal;
+            activeMidi = mMidi;
+          }
+        } else {
+          micSilenceMs = 0;
+          const prevM = scrollMic[scrollMic.length - 1];
+          const mVal = smoothValue(prevM, mRaw);
+          scrollMic.push(mVal);
+          if (scrollMic.length > MAX_POINTS) scrollMic.shift();
+          if (activeNorm === null) {
+            activeNorm = mVal;
+            activeMidi = mMidi;
+          }
         }
       } else {
-        micHistory.push(null);
+        micSilenceMs += SAMPLE_INTERVAL_MS;
+        if (mode === "phrase") {
+          if (micPhraseState === "active") {
+            if (micSilenceMs >= PHRASE_SILENCE_MS) {
+              while (micPhrasePoints.length > 0 && micPhrasePoints[micPhrasePoints.length - 1] === null) {
+                micPhrasePoints.pop();
+              }
+              micPhraseState = micPhrasePoints.length > 0 ? "held" : "idle";
+            } else {
+              micPhrasePoints.push(null);
+            }
+          }
+        } else if (micSilenceMs < SCROLL_HOLD_MS) {
+          scrollMic.push(null);
+          if (scrollMic.length > MAX_POINTS) scrollMic.shift();
+        }
       }
-      if (micHistory.length > MAX_POINTS) micHistory.shift();
     }
 
-    // Update UI meters & badges
+    // 3. Update live badges & vertical meter
     if (activeNorm !== null && activeMidi !== null) {
       const pct = Math.round(activeNorm * 100);
       meterFill.style.height = `${pct}%`;
@@ -349,40 +494,67 @@
       const isBhanga = detectBhanga(activeMidi);
       bhangaBadge.classList.toggle("active", isBhanga);
       bhangaBadge.textContent = isBhanga ? "〰️ সুরের ভাঙ্গা / ঢেউ চলছে" : "〰️ স্থির সুর";
-      statusText.textContent = micActive
-        ? "সবুজ রেখা: ওস্তাদ • সোনালী রেখা: আপনার কণ্ঠ"
-        : "ওস্তাদের তিলাওয়াত থেকে লাইভ সুরের স্কেল দেখানো হচ্ছে";
+
+      if (micActive) {
+        statusText.textContent = "সবুজ: ওস্তাদের সুর • সোনালী: আপনার কণ্ঠ";
+      } else if (mode === "phrase") {
+        statusText.textContent = "বাক্যের সুর বাম থেকে ডানে আঁকা হচ্ছে — থামলে স্থির থাকবে";
+      } else {
+        statusText.textContent = "ধীর স্ক্রল চলছে — কথা থামলে গ্রাফ স্থির থাকবে";
+      }
     } else {
       detectBhanga(null);
       meterDot.classList.remove("active");
       bhangaBadge.classList.remove("active");
-      if (!isVideoPlaying && !micActive) {
+      if (mode === "phrase" && phraseState === "held") {
+        statusText.textContent = "📌 বাক্যটি স্থির আছে — সুর ও ভাঙ্গা দেখে অনুশীলন করুন";
+      } else if (mode === "scroll" && isVideoPlaying && videoSilenceMs >= SCROLL_HOLD_MS) {
+        statusText.textContent = "📌 কথা থেমেছে — গ্রাফ স্থির আছে (আবার আওয়াজ হলে এগোবে)";
+      } else if (!isVideoPlaying && !micActive) {
         statusText.textContent = "ভিডিও চালু করলে ওস্তাদের সুরের ওঠানামা ও ভাঙ্গা লাইভ দেখাবে";
       }
     }
-
-    drawGraph();
   }
 
-  // Video events
-  video.addEventListener("play", () => {
-    initVideoAudio();
-    if (!rafId) updateLoop();
+  function updateLoop(now) {
+    rafId = requestAnimationFrame(updateLoop);
+    if (isFrozen) return;
+
+    if (now - lastSampleTime >= SAMPLE_INTERVAL_MS) {
+      lastSampleTime = now;
+      processSample(now);
+      drawGraph();
+    }
+  }
+
+  // Mode switcher (Phrase Mode vs Slow Scroll Mode)
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextMode = btn.dataset.mode;
+      if (nextMode === mode) return;
+      mode = nextMode;
+      modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      drawGraph();
+      statusText.textContent =
+        mode === "phrase"
+          ? "📌 বাক্য মোড চালু — প্রতিটি বাক্য থামলে স্থির থাকবে"
+          : "〰️ ধীর স্ক্রল মোড চালু — কথা থামলে গ্রাফ স্থির থাকবে";
+    });
   });
 
-  // Reset graph when switching video
+  // Video play event
+  video.addEventListener("play", () => {
+    initVideoAudio();
+    if (!rafId) rafId = requestAnimationFrame(updateLoop);
+  });
+
+  // Reset on video change
   const origSrcObserver = new MutationObserver(() => {
-    videoHistory.fill(null);
-    recentMidi.length = 0;
-    meterFill.style.height = "0%";
-    noteBadge.textContent = "অপেক্ষমান";
-    zoneBadge.textContent = "সুরের স্তর";
-    zoneBadge.className = "pitch-zone-badge";
-    drawGraph();
+    resetAllData();
   });
   origSrcObserver.observe(video, { attributes: true, attributeFilter: ["src"] });
 
-  // Freeze toggle
+  // Manual Freeze toggle
   freezeBtn.addEventListener("click", () => {
     isFrozen = !isFrozen;
     freezeBtn.classList.toggle("active", isFrozen);
@@ -397,7 +569,8 @@
         micStream.getTracks().forEach((t) => t.stop());
         micStream = null;
       }
-      micHistory.fill(null);
+      micPhrasePoints = [];
+      scrollMic.fill(null);
       micBtn.classList.remove("active");
       micBtn.textContent = "🎤 নিজের গলা মিলান";
       drawGraph();
@@ -414,14 +587,13 @@
       micActive = true;
       micBtn.classList.add("active");
       micBtn.textContent = "🎤 মাইক চালু আছে";
-      if (!rafId) updateLoop();
+      if (!rafId) rafId = requestAnimationFrame(updateLoop);
     } catch (err) {
       statusText.textContent = "মাইক্রোফোন অনুমতি পাওয়া যায়নি। ব্রাউজার থেকে অনুমতি দিন।";
     }
   });
 
-  // Initial static draw
   window.addEventListener("resize", drawGraph);
   drawGraph();
-  updateLoop();
+  rafId = requestAnimationFrame(updateLoop);
 })();
