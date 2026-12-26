@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আজান ও কেরাতের সুর প্র্যাকটিস প্ল্যাটফর্ম — ৮টি মাকামাত ও আজান কোর্স</title>
+  <meta name="description" content="আজানের সুর (লেহান) এবং কুরআন তিলাওয়াতের ৮টি মাকামাত (বায়াতী, নাহাওয়ান্দ, রাস্ট, আজম, হিজাজ, সাবা, সিকাহ, কুরদ) শুনে শুনে প্র্যাকটিস করার অনলাইন প্ল্যাটফর্ম।" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d4a3a'/><text x='50%25' y='62%25' text-anchor='middle' font-size='58' fill='%23f3d286'>☪</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand" title="কুরআন বুঝার কোর্স (মূল পাতায় ফিরে যান)">
+        <span class="brand-icon" aria-hidden="true">☪</span>
+        <div>
+          <span class="brand-title">সুরের কোর্স — আজান ও কেরাত</span>
+          <span class="brand-sub">← কুরআন বুঝার কোর্স (মূল প্ল্যাটফর্ম)</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="প্রধান নেভিগেশন">
+        <button class="nav-tab active" data-section="azan">আজানের সুর</button>
+        <button class="nav-tab" data-section="maqamat">কেরাতের ৮ মাকামাত</button>
+        <button class="nav-tab" data-section="extra">অতিরিক্ত তিলাওয়াত</button>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="progress-pill" title="আপনার প্র্যাকটিস অগ্রগতি">
+          <span class="progress-dot"></span>
+          <span id="progressText">০/১৭ সম্পন্ন</span>
+        </div>
+        <button id="themeToggle" class="icon-btn" aria-label="থিম পরিবর্তন" title="লাইট / ডার্ক মোড">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero">
+    <div class="hero-pattern" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <div class="breadcrumb-wrap">
+        <a href="../index.html" class="breadcrumb-link">← কুরআন বুঝার কোর্স</a>
+        <span class="breadcrumb-sep">/</span>
+        <span>সুরের কোর্স (আজান ও কেরাত)</span>
+      </div>
+      <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+      <h1>আজান ও কেরাতের সুর প্র্যাকটিস প্ল্যাটফর্ম</h1>
+      <p class="hero-desc">
+        ধাপে ধাপে আজানের লেহান এবং কুরআন তিলাওয়াতের ৮টি প্রসিদ্ধ মাকামাত শুনে শুনে অনুশীলন করুন।
+        প্রতিটি ক্লাসে রয়েছে গতি নিয়ন্ত্রণ, লুপ প্র্যাকটিস এবং A-B রিপিট সুবিধা।
+      </p>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <span class="stat-num">৫টি</span>
+          <span class="stat-label">আজান ক্লাস</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">৮টি</span>
+          <span class="stat-label">কেরাতের মাকামাত</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">১৭টি</span>
+          <span class="stat-label">মোট প্র্যাকটিস ভিডিও</span>
+        </div>
+      </div>
+
+      <div class="hero-cta">
+        <button class="btn btn-gold" data-jump="azan">আজান প্র্যাকটিস শুরু করুন</button>
+        <button class="btn btn-outline" data-jump="maqamat">৮টি মাকামাত দেখুন</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="container main-layout">
+    <!-- Practice Studio Player (Sticky / Featured) -->
+    <section id="practiceStudio" class="studio-section" aria-label="প্র্যাকটিস ভিডিও প্লেয়ার">
+      <div class="studio-card">
+        <div class="studio-video-col">
+          <div class="video-wrapper">
+            <video id="mainVideo" controls playsinline preload="metadata">
+              আপনার ব্রাউজার ভিডিও প্লেব্যাক সমর্থন করে না।
+            </video>
+          </div>
+
+          <!-- Practice Controls Bar -->
+          <div class="practice-toolbar">
+            <div class="toolbar-group">
+              <span class="toolbar-label">গতি:</span>
+              <button class="speed-btn" data-speed="0.75">0.75x</button>
+              <button class="speed-btn active" data-speed="1">1x</button>
+              <button class="speed-btn" data-speed="1.25">1.25x</button>
+            </div>
+
+            <div class="toolbar-group">
+              <button id="loopToggle" class="tool-btn" title="সম্পূর্ণ ভিডিও বারবার চালান">
+                🔁 লুপ: বন্ধ
+              </button>
+              <button id="abBtn" class="tool-btn" title="নির্দিষ্ট অংশ বারবার শোনার জন্য A-B সেট করুন">
+                🎯 A-B রিপিট
+              </button>
+              <button id="abClearBtn" class="tool-btn hidden" title="A-B রিপিট বাতিল করুন">
+                ✕
+              </button>
+            </div>
+
+            <div class="toolbar-group">
+              <button id="prevBtn" class="tool-btn" title="আগের ভিডিও">◀ আগের</button>
+              <button id="nextBtn" class="tool-btn" title="পরের ভিডিও">পরের ▶</button>
+            </div>
+          </div>
+          <div id="abStatus" class="ab-status hidden"></div>
+        </div>
+
+        <div class="studio-info-col">
+          <div class="studio-badges">
+            <span id="nowCategory" class="badge badge-emerald">আজান কোর্স</span>
+            <span id="nowDuration" class="badge badge-gold">০৫:৪৯</span>
+          </div>
+          <h2 id="nowTitle">আজানের প্রাথমিক সুর ও কণ্ঠ খোলা (আল্লাহু আকবার)</h2>
+          <p id="nowSubtitle" class="studio-subtitle">নিচ থেকে উপরে সুর তোলা ও জোরালো আওয়াজ তৈরির অনুশীলন</p>
+
+          <div id="phraseBox" class="phrase-box hidden">
+            <p id="phraseArabic" class="phrase-ar" lang="ar" dir="rtl"></p>
+            <p id="phraseBangla" class="phrase-bn"></p>
+          </div>
+
+          <div id="tipBox" class="tip-box hidden">
+            <strong>💡 অনুশীলন টিপস:</strong>
+            <span id="tipText"></span>
+          </div>
+
+          <div class="studio-actions">
+            <button id="markPracticedBtn" class="btn btn-emerald full-width">
+              ✓ অনুশীলন সম্পন্ন হিসেবে চিহ্নিত করুন
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Switcher Tabs (Mobile & Desktop) -->
+    <div class="section-switcher" role="tablist">
+      <button class="switch-tab active" data-section="azan" role="tab" aria-selected="true">
+        🕌 আজানের সুর প্র্যাকটিস <span class="count-chip">৫</span>
+      </button>
+      <button class="switch-tab" data-section="maqamat" role="tab" aria-selected="false">
+        📖 কেরাতের ৮টি মাকামাত <span class="count-chip">৮</span>
+      </button>
+      <button class="switch-tab" data-section="extra" role="tab" aria-selected="false">
+        🎧 অতিরিক্ত তিলাওয়াত <span class="count-chip">৪</span>
+      </button>
+    </div>
+
+    <!-- SECTION 1: AZAN COURSE -->
+    <section id="section-azan" class="course-section active">
+      <div class="section-header">
+        <div>
+          <h2>আজানের সুর ও লেহান প্র্যাকটিস</h2>
+          <p>উস্তাদ মুফতি আলাউদ্দিনের ধারাবাহিক ক্লাস অনুযায়ী ধাপে ধাপে আজান শিখুন ও অনুশীলন করুন।</p>
+        </div>
+      </div>
+
+      <div class="azan-grid">
+        <div id="azanList" class="lesson-list"></div>
+
+        <aside class="azan-ref-card">
+          <h3>🕌 আজানের পূর্ণ বাক্য ও উচ্চারণ</h3>
+          <p class="ref-sub">ভিডিও শোনার পাশাপাশি নিচের বাক্যগুলো দেখে অনুশীলন করুন:</p>
+          <ul id="azanRefList" class="ref-list"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 8 MAQAMAT -->
+    <section id="section-maqamat" class="course-section">
+      <div class="section-header">
+        <div>
+          <h2>কেরাতের ৮টি মাকামাত (সুর পরিচিতি ও অনুশীলন)</h2>
+          <p>কুরআন তিলাওয়াতের প্রসিদ্ধ ৮টি মাকামাত আলাদা আলাদাভাবে সাজানো হয়েছে। যেকোনো মাকাম নির্বাচন করে প্র্যাকটিস করুন।</p>
+        </div>
+        <div class="filter-bar" id="maqamFilters">
+          <button class="filter-pill active" data-filter="all">সবগুলো (৮)</button>
+          <button class="filter-pill" data-filter="available">ভিডিও যুক্ত আছে (৪)</button>
+          <button class="filter-pill" data-filter="upcoming">শীঘ্রই আসছে (৪)</button>
+        </div>
+      </div>
+
+      <div id="maqamatGrid" class="maqamat-grid"></div>
+    </section>
+
+    <!-- SECTION 3: EXTRA RECITATIONS -->
+    <section id="section-extra" class="course-section">
+      <div class="section-header">
+        <div>
+          <h2>অতিরিক্ত তিলাওয়াত ও সুর অনুশীলন</h2>
+          <p>কুরআন তিলাওয়াতের অতিরিক্ত নমুনা ভিডিওসমূহ — এগুলো শুনে শুনে সুর ও তাজবীদ ঝালিয়ে নিন।</p>
+        </div>
+      </div>
+
+      <div id="extraGrid" class="extra-grid"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>সুর ও মাকামাত — আজান ও কেরাত প্র্যাকটিস প্ল্যাটফর্ম</strong>
+        <p>ব্যক্তিগত ও উন্মুক্ত অনুশীলনের জন্য তৈরি। নতুন ভিডিও যুক্ত করতে <code>data.js</code> আপডেট করুন।</p>
+      </div>
+      <div class="footer-note">
+        <span>আল্লাহ আমাদের তিলাওয়াত ও আজান কবুল করুন 🤲</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
