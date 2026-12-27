@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>কুরআন বুঝার কোর্স — পূর্ণাঙ্গ অনলাইন লার্নিং ও প্র্যাকটিস প্ল্যাটফর্ম</title>
-  <meta name="description" content="কুরআন বুঝার কোর্স — সুরের কোর্স (আজান ও কেরাতের ৮টি মাকামাত), শব্দার্থ, তাজবীদ ও কুরআন অনুধাবনের সমন্বিত অনলাইন প্ল্যাটফর্ম।" />
+  <title>কুরআন বুঝার কোর্স — পূর্ণাঙ্গ অনলাইন এডটেক লার্নিং প্ল্যাটফর্ম</title>
+  <meta name="description" content="কুরআন বুঝার কোর্স — সুরের কোর্স (আজান ও কেরাতের ৮টি মাকামাত), শব্দার্থ, তাজবীদ, আরবি ব্যাকরণ ও তাফসীর শেখার পূর্ণাঙ্গ অনলাইন এডটেক প্ল্যাটফর্ম।" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d4a3a'/><text x='50%25' y='62%25' text-anchor='middle' font-size='58' fill='%23f3d286'>☪</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,158 +12,312 @@
   <link rel="stylesheet" href="portal.css" />
 </head>
 <body>
-  <!-- Navbar -->
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a href="index.html" class="brand">
+  <div class="lms-shell">
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left EdTech Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="সাইড নেভিগেশন">
+      <div class="sidebar-brand">
         <span class="brand-icon" aria-hidden="true">☪</span>
         <div>
           <span class="brand-title">কুরআন বুঝার কোর্স</span>
-          <span class="brand-sub">সমন্বিত কুরআন শিক্ষা ও সুর প্র্যাকটিস প্ল্যাটফর্ম</span>
+          <span class="brand-sub">এডটেক লার্নিং প্যানেল</span>
         </div>
-      </a>
+        <button id="closeSidebarBtn" class="close-sidebar-btn" aria-label="মেনু বন্ধ করুন">✕</button>
+      </div>
 
-      <nav class="nav-links" aria-label="মূল নেভিগেশন">
-        <a href="#modules" class="nav-link active">সকল কোর্স</a>
-        <a href="surer-course/index.html" class="nav-link">সুরের কোর্স (আজান ও কেরাত)</a>
+      <div class="sidebar-section-label">প্রধান মেনু</div>
+      <nav class="sidebar-nav">
+        <button class="side-nav-btn active" data-view="dashboard">
+          <span class="nav-ico">🏠</span>
+          <span>ড্যাশবোর্ড</span>
+        </button>
+        <button class="side-nav-btn" data-view="modules">
+          <span class="nav-ico">📚</span>
+          <span>কোর্স মডিউলসমূহ</span>
+          <span class="nav-pill">৫</span>
+        </button>
+        <button class="side-nav-btn" data-view="roadmap">
+          <span class="nav-ico">🗺️</span>
+          <span>শেখার রোডম্যাপ</span>
+        </button>
+        <button class="side-nav-btn" data-view="notebook">
+          <span class="nav-ico">📝</span>
+          <span>আমার নোটবুক</span>
+          <span id="noteCountPill" class="nav-pill">০</span>
+        </button>
+        <button class="side-nav-btn" data-view="resources">
+          <span class="nav-ico">📂</span>
+          <span>রিসোর্স ও শিট</span>
+        </button>
       </nav>
 
-      <div class="nav-actions">
-        <button id="themeToggle" class="icon-btn" aria-label="থিম পরিবর্তন" title="লাইট / ডার্ক মোড">
+      <div class="sidebar-section-label">সরাসরি প্র্যাকটিস</div>
+      <div class="sidebar-quick-links">
+        <a href="surer-course/index.html" class="quick-course-card">
+          <div class="qc-top">
+            <span class="qc-dot"></span>
+            <span>সক্রিয় সাব-কোর্স</span>
+          </div>
+          <strong>🕌 সুরের কোর্স (আজান ও কেরাত)</strong>
+          <small>১৭টি ভিডিও • লাইভ সুর স্কেল →</small>
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="mini-progress-box">
+          <div class="mp-row">
+            <span>সামগ্রিক অগ্রগতি</span>
+            <strong id="sidebarPercent">০%</strong>
+          </div>
+          <div class="progress-bar-track">
+            <div id="sidebarProgressFill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="themeToggle" class="theme-switch-btn" type="button">
           <span id="themeIcon">🌙</span>
+          <span id="themeLabel">ডার্ক মোড</span>
         </button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Hero -->
-  <section class="hero">
-    <div class="hero-pattern" aria-hidden="true"></div>
-    <div class="container hero-content">
-      <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
-      <span class="hero-pill">মূল লার্নিং প্ল্যাটফর্ম</span>
-      <h1>কুরআন বুঝার কোর্স</h1>
-      <p class="hero-desc">
-        কুরআন শুদ্ধভাবে তিলাওয়াত, আজান ও কেরাতের সুর (৮টি মাকামাত) অনুশীলন এবং ধাপে ধাপে কুরআনের অর্থ অনুধাবনের জন্য একটি গোছানো ও উন্মুক্ত অনলাইন প্ল্যাটফর্ম।
-      </p>
-
-      <div class="hero-cta">
-        <a href="surer-course/index.html" class="btn btn-gold">
-          🕌 সুরের কোর্স (আজান ও কেরাত) শুরু করুন →
-        </a>
-        <a href="#modules" class="btn btn-outline">সব মডিউল দেখুন</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main Content -->
-  <main class="container main-content">
-    <!-- Quick Status Banner for Surer Course -->
-    <section class="featured-banner">
-      <div class="featured-text">
-        <span class="badge badge-emerald">বর্তমানে সক্রিয় মডিউল</span>
-        <h2>সুরের কোর্স — আজান ও কেরাত প্র্যাকটিস</h2>
-        <p>
-          আজানের ৫টি ধারাবাহিক ক্লাস (উস্তাদ মুফতি আলাউদ্দিন), কেরাতের ৮টি প্রসিদ্ধ মাকামাত এবং অতিরিক্ত তিলাওয়াত নমুনাসহ মোট ১৭টি ভিডিও নিয়ে সাজানো প্র্যাকটিস স্টুডিও।
-        </p>
-        <div class="featured-meta">
-          <span id="surerProgressBadge" class="meta-chip">🎯 আপনার অগ্রগতি: ০/১৭ সম্পন্ন</span>
-          <span class="meta-chip">🔁 লুপ ও A-B রিপিট সুবিধা</span>
-          <span class="meta-chip">⚡ গতি নিয়ন্ত্রণ</span>
+    <!-- Main Workspace -->
+    <div class="lms-main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="menu-btn" aria-label="মেনু খুলুন">☰</button>
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input id="globalSearch" type="search" placeholder="মডিউল, মাকাম, আজান বা তাজবীদ খুঁজুন..." autocomplete="off" />
+          </div>
         </div>
-      </div>
-      <div class="featured-action">
-        <a href="surer-course/index.html" class="btn btn-emerald">
-          কোর্সে প্রবেশ করুন →
-        </a>
-      </div>
-    </section>
 
-    <!-- All Course Modules -->
-    <section id="modules" class="modules-section">
-      <div class="section-header">
-        <div>
-          <h2>কোর্সের বিভাগসমূহ (ফোল্ডার ও মডিউল)</h2>
-          <p>কুরআন বুঝার কোর্সের অধীনে প্রতিটি বিষয় আলাদা আলাদা সাব-কোর্স হিসেবে সাজানো হচ্ছে।</p>
+        <div class="topbar-right">
+          <div class="top-chip streak-chip" title="দৈনিক অনুশীলন স্ট্রিক">
+            <span>🔥</span>
+            <span id="streakText">১ দিন</span>
+          </div>
+          <a href="surer-course/index.html" class="btn btn-gold btn-sm">
+            ▶ প্র্যাকটিস স্টুডিও
+          </a>
         </div>
-      </div>
+      </header>
 
-      <div id="modulesGrid" class="modules-grid"></div>
-    </section>
-  </main>
+      <!-- Dynamic Views Container -->
+      <main class="content-area">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="lms-view active">
+          <!-- Welcome Banner -->
+          <div class="welcome-banner">
+            <div class="welcome-pattern" aria-hidden="true"></div>
+            <div class="welcome-body">
+              <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+              <h1>আসসালামু আলাইকুম! কুরআন বুঝার কোর্সে স্বাগতম</h1>
+              <p>
+                একই প্ল্যাটফর্মে আজান ও কেরাতের ৮টি মাকামাত অনুশীলন, তাজবীদ, কুরআনের শব্দার্থ এবং তাফসীর শেখার গোছানো যাত্রা।
+              </p>
+              <div class="welcome-actions">
+                <a href="surer-course/index.html" class="btn btn-gold">🕌 সুরের কোর্স চালিয়ে যান →</a>
+                <button class="btn btn-outline" data-goto="modules">📚 সব মডিউল দেখুন</button>
+              </div>
+            </div>
+          </div>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>কুরআন বুঝার কোর্স — অনলাইন লার্নিং প্ল্যাটফর্ম</strong>
-        <p>সাব-কোর্স: সুরের কোর্স (আজান ও কেরাত) • নতুন কন্টেন্ট পর্যায়ক্রমে যুক্ত হবে।</p>
-      </div>
-      <div>
-        <span>আল্লাহ আমাদের কুরআন শেখা ও বোঝার তাওফিক দান করুন 🤲</span>
-      </div>
+          <!-- KPI Stats Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-icon">📚</span>
+              <div>
+                <span class="kpi-value">৫টি</span>
+                <span class="kpi-label">কোর্স মডিউল</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-icon">🎥</span>
+              <div>
+                <span class="kpi-value">১৭টি</span>
+                <span class="kpi-label">সক্রিয় ভিডিও লেসন</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-icon">✅</span>
+              <div>
+                <span id="kpiCompleted" class="kpi-value">০/১৭</span>
+                <span class="kpi-label">অনুশীলন সম্পন্ন</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-icon">📝</span>
+              <div>
+                <span id="kpiNotes" class="kpi-value">০টি</span>
+                <span class="kpi-label">সংরক্ষিত নোট</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Continue Learning + Daily Routine -->
+          <div class="dashboard-split">
+            <div class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <span class="badge badge-emerald">চলমান কোর্স</span>
+                  <h2>যেখান থেকে অনুশীলন শুরু করবেন</h2>
+                </div>
+                <a href="surer-course/index.html" class="text-link">স্টুডিও খুলুন →</a>
+              </div>
+
+              <div class="continue-box">
+                <div class="continue-info">
+                  <h3>🕌 সুরের কোর্স — আজান ও কেরাত প্র্যাকটিস</h3>
+                  <p>
+                    আজানের ৫টি ক্লাস (মুফতি আলাউদ্দিন), কেরাতের ৮টি মাকামাত এবং লাইভ সুরের স্কেল ও ভাঙ্গা ট্র্যাকারসহ পূর্ণাঙ্গ প্র্যাকটিস স্টুডিও।
+                  </p>
+                  <div class="progress-bar-track lg">
+                    <div id="dashProgressFill" class="progress-bar-fill" style="width: 0%"></div>
+                  </div>
+                  <div class="continue-meta">
+                    <span id="dashProgressLabel">০/১৭ লেসন সম্পন্ন (০%)</span>
+                    <span>বাক্য মোড + ধীর স্ক্রল চালু</span>
+                  </div>
+                </div>
+                <a href="surer-course/index.html" class="btn btn-emerald">এখনই প্র্যাকটিস করুন</a>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <span class="badge badge-gold">দৈনিক সাজেশন</span>
+                  <h2>প্রতিদিন ২০ মিনিটের রুটিন</h2>
+                </div>
+              </div>
+              <ul id="dailyRoutineList" class="routine-list"></ul>
+              <button class="btn btn-soft full-width" data-goto="roadmap" style="margin-top: 14px;">
+                🗺️ সম্পূর্ণ শেখার রোডম্যাপ দেখুন
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Module Overview on Dashboard -->
+          <div class="section-bar">
+            <h2>কোর্স মডিউল তালিকা</h2>
+            <button class="text-link-btn" data-goto="modules">বিস্তারিত সিলেবাস দেখুন →</button>
+          </div>
+          <div id="dashboardModulesGrid" class="modules-compact-grid"></div>
+        </section>
+
+        <!-- VIEW 2: COURSE MODULES & SYLLABUS PANEL -->
+        <section id="view-modules" class="lms-view">
+          <div class="view-header">
+            <div>
+              <h1>কোর্স মডিউল ও সিলেবাস প্যানেল</h1>
+              <p>কুরআন বুঝার কোর্সের প্রতিটি মডিউল ও তার অধীনে থাকা পাঠসমূহ নিচে সাজানো হয়েছে।</p>
+            </div>
+            <div class="filter-pills" id="moduleFilters">
+              <button class="filter-pill active" data-filter="all">সবগুলো (৫)</button>
+              <button class="filter-pill" data-filter="active">চালু আছে (১)</button>
+              <button class="filter-pill" data-filter="upcoming">শীঘ্রই আসছে (৪)</button>
+            </div>
+          </div>
+
+          <div id="modulesAccordionList" class="modules-accordion-list"></div>
+        </section>
+
+        <!-- VIEW 3: LEARNING ROADMAP / SUGGESTIONS -->
+        <section id="view-roadmap" class="lms-view">
+          <div class="view-header">
+            <div>
+              <h1>শেখার রোডম্যাপ ও প্র্যাকটিস সাজেশন</h1>
+              <p>শূন্য থেকে শুরু করে শুদ্ধ তিলাওয়াত, সুর ও কুরআন অনুধাবনের ধাপে ধাপে নির্দেশিকা।</p>
+            </div>
+          </div>
+
+          <div id="roadmapTimeline" class="roadmap-timeline"></div>
+        </section>
+
+        <!-- VIEW 4: PERSONAL NOTEBOOK -->
+        <section id="view-notebook" class="lms-view">
+          <div class="view-header">
+            <div>
+              <h1>আমার স্টাডি নোটবুক</h1>
+              <p>ক্লাস শোনার সময় গুরুত্বপূর্ণ তাজবীদ নিয়ম, সুরের টিপস বা কুরআনের শব্দার্থ এখানে লিখে সংরক্ষণ করুন।</p>
+            </div>
+          </div>
+
+          <div class="notebook-layout">
+            <form id="noteForm" class="panel-card note-editor">
+              <h3>নতুন নোট লিখুন</h3>
+              <label class="field-label" for="noteModule">মডিউল নির্বাচন করুন</label>
+              <select id="noteModule" class="field-input">
+                <option value="সুরের কোর্স (আজান ও কেরাত)">🕌 সুরের কোর্স (আজান ও কেরাত)</option>
+                <option value="কুরআন বুঝার মূল পাঠ">📖 কুরআন বুঝার মূল পাঠ</option>
+                <option value="তাজবীদ ও মাখরাজ">🎙️ তাজবীদ ও মাখরাজ</option>
+                <option value="কুরআনিক আরবি ও ব্যাকরণ">✍️ কুরআনিক আরবি ও ব্যাকরণ</option>
+                <option value="তাফসীর ও আমল">🌿 তাফসীর ও আমল</option>
+              </select>
+
+              <label class="field-label" for="noteTitle">নোটের শিরোনাম</label>
+              <input id="noteTitle" class="field-input" type="text" placeholder="যেমন: মাকামে বায়াতীর শুরুর সুর / সূরা ফাতিহার শব্দার্থ" required />
+
+              <label class="field-label" for="noteBody">বিস্তারিত নোট</label>
+              <textarea id="noteBody" class="field-input" rows="5" placeholder="আপনার ক্লাস নোট বা প্র্যাকটিস পর্যবেক্ষণ লিখুন..." required></textarea>
+
+              <button type="submit" class="btn btn-emerald full-width">💾 নোট সংরক্ষণ করুন</button>
+            </form>
+
+            <div class="panel-card note-list-panel">
+              <div class="panel-head">
+                <h3>সংরক্ষিত নোটসমূহ</h3>
+                <span id="savedNotesBadge" class="badge badge-emerald">০টি নোট</span>
+              </div>
+              <div id="notesList" class="notes-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: RESOURCES & REFERENCE SHEETS -->
+        <section id="view-resources" class="lms-view">
+          <div class="view-header">
+            <div>
+              <h1>রিসোর্স ও দ্রুত রেফারেন্স শিট</h1>
+              <p>অনুশীলনের সময় চটজলদি দেখে নেওয়ার জন্য মাকামাত চার্ট ও তাজবীদের মৌলিক সারসংক্ষেপ।</p>
+            </div>
+          </div>
+
+          <div class="panel-card" style="margin-bottom: 22px;">
+            <div class="panel-head">
+              <h2>📖 ৮টি মাকামাতের সংক্ষিপ্ত তুলনামূলক চার্ট</h2>
+              <a href="surer-course/index.html" class="text-link">ভিডিও প্র্যাকটিস করুন →</a>
+            </div>
+            <div class="table-wrap">
+              <table class="ref-table">
+                <thead>
+                  <tr>
+                    <th>মাকাম (বাংলা)</th>
+                    <th>আরবি নাম</th>
+                    <th>সুরের মেজাজ</th>
+                    <th>সাধারণ ব্যবহার</th>
+                  </tr>
+                </thead>
+                <tbody id="maqamatChartBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>🎙️ তাজবীদের মৌলিক ৫টি নিয়ম (সারসংক্ষেপ)</h2>
+            </div>
+            <div id="tajweedGrid" class="tajweed-grid"></div>
+          </div>
+        </section>
+      </main>
     </div>
-  </footer>
+  </div>
 
   <script src="portal-data.js"></script>
-  <script>
-    (function () {
-      const THEME_KEY = "azan_qiraat_theme_v1";
-      const SURER_STORAGE_KEY = "azan_qiraat_practiced_v1";
-
-      function toBnNum(n) {
-        const bn = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-        return String(n).replace(/\d/g, (d) => bn[d]);
-      }
-
-      // Theme sync with surer-course
-      const savedTheme = localStorage.getItem(THEME_KEY) || "light";
-      document.documentElement.setAttribute("data-theme", savedTheme);
-      document.getElementById("themeIcon").textContent = savedTheme === "dark" ? "☀️" : "🌙";
-
-      document.getElementById("themeToggle").addEventListener("click", () => {
-        const cur = document.documentElement.getAttribute("data-theme") || "light";
-        const next = cur === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        localStorage.setItem(THEME_KEY, next);
-        document.getElementById("themeIcon").textContent = next === "dark" ? "☀️" : "🌙";
-      });
-
-      // Show Surer Course progress
-      try {
-        const done = JSON.parse(localStorage.getItem(SURER_STORAGE_KEY) || "[]");
-        const badge = document.getElementById("surerProgressBadge");
-        if (badge) {
-          badge.textContent = `🎯 আপনার অগ্রগতি: ${toBnNum(done.length)}/১৭ সম্পন্ন`;
-        }
-      } catch (_) {}
-
-      // Render module cards
-      const grid = document.getElementById("modulesGrid");
-      grid.innerHTML = PORTAL_MODULES.map((m) => {
-        const isActive = m.status === "active";
-        const statsHtml = m.stats.map((s) => `<span class="stat-chip">${s}</span>`).join("");
-        const actionHtml = isActive
-          ? `<a href="${m.href}" class="btn btn-emerald full-width">${m.ctaText}</a>`
-          : `<div class="upcoming-btn">${m.ctaText}</div>`;
-
-        return `
-          <article class="module-card ${isActive ? "is-active" : "is-upcoming"}" style="--card-accent: ${m.accent}">
-            <div>
-              <div class="module-top">
-                <span class="module-icon" aria-hidden="true">${m.icon}</span>
-                <span class="badge ${isActive ? "badge-emerald" : "badge-muted"}">${m.badge}</span>
-              </div>
-              <h3 class="module-title">${m.title}</h3>
-              <p class="module-sub">${m.subtitle}</p>
-              <p class="module-desc">${m.description}</p>
-              <div class="module-stats">${statsHtml}</div>
-            </div>
-            <div class="module-footer">${actionHtml}</div>
-          </article>
-        `;
-      }).join("");
-    })();
-  </script>
+  <script src="portal-app.js"></script>
 </body>
 </html>
